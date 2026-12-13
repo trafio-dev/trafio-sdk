@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-- Swift users can track the main branch until the next version tag is available.
+- Use the v0.2.1 tag for Swift Package Manager. The SDK APIs are unchanged.
 
 ## 0.2.0
 

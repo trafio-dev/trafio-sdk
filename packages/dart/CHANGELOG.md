@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
 - Refresh package documentation. The Dart API is unchanged.
 

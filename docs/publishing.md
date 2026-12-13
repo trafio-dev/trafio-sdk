@@ -15,7 +15,7 @@ Tags must point to a `main` commit with a green CI run.
 
 - Package versions live in `packages/js/package.json`, `packages/dart/pubspec.yaml`, and `packages/kotlin/build.gradle.kts`. Swift has no version file; the tag is the version.
 - `v0.2.1` triggers every workflow.
-- To release one platform at a time, use `npm-v0.2.1`, `dart-v0.2.1`, or `kotlin-v0.2.1`. Swift only reacts to `v*`.
+- To release one platform at a time, use `npm-v0.2.1` or `kotlin-v0.2.1`. Swift and Dart use the shared version tag.
 
 ## One-time setup
 
@@ -59,10 +59,7 @@ The workflow publishes with `--provenance`, so npm links each release to the wor
 
 ### pub.dev
 
-1. Sign in at https://pub.dev with the publishing account.
-2. A **verified publisher** requires the `trafio.io` domain (DNS TXT record). Without it, publish as a normal uploader; consumers see an "unverified publisher" label.
-3. Run a local `dart pub publish` once so `~/.config/dart/pub-credentials.json` (Linux) or `~/Library/Application Support/dart/pub-credentials.json` (macOS) exists.
-4. Add that file's contents as the `PUB_CREDENTIALS` secret.
+In the [package admin settings](https://pub.dev/packages/trafio/admin), enable automated publishing from the GitHub repository `trafio-dev/trafio-sdk` with tag pattern `v{{version}}` and environment `release`. The pinned Dart workflow publishes from `packages/dart` using short-lived credentials.
 
 ### Kotlin / Maven Central (Sonatype Central Portal)
 
@@ -180,6 +177,6 @@ The desktop app accepts a manifest whose `sdkVersion` is equal to or newer than 
 - [ ] `main` CI run is green on the tag commit
 - [ ] `release` environment exists
 - [ ] npm trusted publisher configured for `trafio-sdk` (`trafio-dev/trafio-sdk`, `publish-npm.yml`, `release`); `NPM_TOKEN` exists only for the first publish
-- [ ] `PUB_CREDENTIALS` secret is configured
+- [ ] pub.dev automated publishing is configured
 - [ ] Tag pushed; all four workflows green
 - [ ] Consumer smoke test from each registry (npm, pub.dev, SPM, Gradle)
