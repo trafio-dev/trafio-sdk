@@ -1,0 +1,18 @@
+{
+  "name": "trafio-sdk-workspace",
+  "private": true,
+  "description": "Trafio client SDK monorepo — HTTP intercept → Trafio app gateway :6625",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "pnpm --filter trafio-sdk test",
+    "build": "pnpm --filter trafio-sdk build",
+    "generate:samples": "node scripts/generate-demo-scenarios.mjs",
+    "e2e:web-demo": "node scripts/tests/e2e-web-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.0"
+  }
+}

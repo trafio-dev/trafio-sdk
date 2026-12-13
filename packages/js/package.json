@@ -1,0 +1,56 @@
+{
+  "name": "trafio-sdk",
+  "version": "0.2.1",
+  "description": "Debug-only HTTP interceptor that routes traffic through the Trafio app (:6625)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run build && npm run test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "author": "Trafio contributors",
+  "homepage": "https://github.com/trafio-dev/trafio-sdk/tree/main/packages/js#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trafio-dev/trafio-sdk.git",
+    "directory": "packages/js"
+  },
+  "bugs": {
+    "url": "https://github.com/trafio-dev/trafio-sdk/issues"
+  },
+  "keywords": [
+    "trafio",
+    "http",
+    "interceptor",
+    "fetch",
+    "debug",
+    "proxy",
+    "mock"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,39 @@
+name: TrafioIOSSample
+options:
+  bundleIdPrefix: io.trafio
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  xcodeVersion: "15.0"
+settings:
+  BASE_SDK: iphoneos
+  SWIFT_VERSION: "5.9"
+  TARGETED_DEVICE_FAMILY: "1,2"
+packages:
+  Trafio:
+    path: ../../packages/swift
+targets:
+  TrafioIOSSample:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Trafio
+        UILaunchScreen: {}
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.trafio.sample.ios
+      PRODUCT_NAME: TrafioIOSSample
+      CURRENT_PROJECT_VERSION: 1
+      MARKETING_VERSION: "0.1.0"
+    dependencies:
+      - package: Trafio
+        product: Trafio
+    scheme:
+      testTargets: []

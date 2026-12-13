@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "sdkVersion": "0.2.0",
+  "platforms": {
+    "kotlin": {
+      "guideUrl": "https://github.com/trafio-dev/trafio-sdk/blob/main/docs/integration/kotlin.md",
+      "variants": {
+        "okhttp": {
+          "dependency": {
+            "language": "kotlin",
+            "code": "implementation(\"dev.trafio:trafio-okhttp:0.2.0\")"
+          },
+          "install": {
+            "language": "kotlin",
+            "code": "val client = TrafioOkHttp.install(existingClient, enabled = BuildConfig.DEBUG)"
+          }
+        },
+        "ktor": {
+          "dependency": {
+            "language": "kotlin",
+            "code": "implementation(\"dev.trafio:trafio-ktor:0.2.0\")"
+          },
+          "install": {
+            "language": "kotlin",
+            "code": "val client = HttpClient {\n  install(TrafioKtor) {\n    config = TrafioConfig(enabled = BuildConfig.DEBUG)\n  }\n}"
+          }
+        }
+      },
+      "prerequisites": [
+        "android"
+      ]
+    },
+    "swift": {
+      "guideUrl": "https://github.com/trafio-dev/trafio-sdk/blob/main/docs/integration/swift.md",
+      "variants": {
+        "default": {
+          "dependency": {
+            "language": "swift",
+            "code": "dependencies: [\n  .package(url: \"https://github.com/trafio-dev/trafio-sdk.git\", branch: \"main\"),\n],\ntargets: [\n  .target(name: \"MyApp\", dependencies: [.product(name: \"Trafio\", package: \"trafio-sdk\")]),\n]"
+          },
+          "install": {
+            "language": "swift",
+            "code": "var configuration = URLSessionConfiguration.default // your app's configuration\n#if DEBUG\nconfiguration = Trafio.install(configuration, enabled: true)\n#endif\nlet session = URLSession(configuration: configuration)"
+          }
+        }
+      },
+      "prerequisites": [
+        "ios"
+      ]
+    },
+    "dart": {
+      "guideUrl": "https://github.com/trafio-dev/trafio-sdk/blob/main/docs/integration/dart.md",
+      "variants": {
+        "default": {
+          "dependency": {
+            "language": "bash",
+            "code": "flutter pub add trafio"
+          },
+          "install": {
+            "language": "dart",
+            "code": "import 'package:dio/dio.dart';\nimport 'package:flutter/foundation.dart';\nimport 'package:trafio/trafio.dart';\n\nfinal dio = Dio(); // your app's existing HTTP client\n\nvoid main() {\n  Trafio.install(dio: dio, enabled: kDebugMode);\n  runApp(const MyApp());\n}"
+          }
+        }
+      },
+      "prerequisites": [
+        "android",
+        "ios"
+      ]
+    },
+    "js": {
+      "guideUrl": "https://github.com/trafio-dev/trafio-sdk/blob/main/docs/integration/javascript.md",
+      "variants": {
+        "default": {
+          "dependency": {
+            "language": "bash",
+            "code": "npm i -D trafio-sdk"
+          },
+          "install": {
+            "language": "typescript",
+            "code": "import { Trafio } from 'trafio-sdk';\n\nif (import.meta.env?.DEV) {\n  Trafio.install({ enabled: true });\n}"
+          }
+        }
+      },
+      "prerequisites": []
+    }
+  },
+  "prerequisites": {
+    "android": {
+      "language": "xml",
+      "code": "<network-security-config>\n  <base-config cleartextTrafficPermitted=\"false\" />\n  <domain-config cleartextTrafficPermitted=\"true\">\n    <domain includeSubdomains=\"false\">localhost</domain>\n    <domain includeSubdomains=\"false\">127.0.0.1</domain>\n  </domain-config>\n</network-security-config>"
+    },
+    "ios": {
+      "language": "xml",
+      "code": "<key>NSAppTransportSecurity</key>\n<dict>\n  <key>NSAllowsLocalNetworking</key>\n  <true/>\n</dict>"
+    }
+  }
+}
