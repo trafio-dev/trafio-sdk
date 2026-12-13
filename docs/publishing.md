@@ -15,47 +15,19 @@ Tags must point to a `main` commit with a green CI run.
 
 - Package versions live in `packages/js/package.json`, `packages/dart/pubspec.yaml`, and `packages/kotlin/build.gradle.kts`. Swift has no version file; the tag is the version.
 - `v0.2.1` triggers every workflow.
-- To release one platform at a time, use `npm-v0.2.1` or `kotlin-v0.2.1`. Swift and Dart use the shared version tag.
+- Retry only failed workflows for the original tag after checking registry state. Never move or recreate a tag.
+
+## Repository controls
+
+Contributors open pull requests. Only the release-maintainers team can merge them after all five SDK checks pass. The team also controls tag creation. Tag updates and deletions are blocked. The sole maintainer's numeric GitHub ID is configured in RELEASE_MAINTAINER_ID. Keep it aligned with team membership.
+
+The release environment accepts only version tags matching `v*` and has no approval step. Every publisher checks the initiator, package versions, main ancestry and the successful main CI run before publishing. Swift Package Manager sees a tag immediately, so always run the preflight before creating it.
 
 ## One-time setup
 
-### Release environment (all publish jobs)
-
-Every publish job declares `environment: release`. A repository admin must create that environment once (**Settings → Environments → New environment**) and add **required reviewers** (and, optionally, a deployment branch/tag rule that only allows `v*` tags). Without the environment, the jobs still run, but there is no approval gate between a pushed tag and an immutable registry release.
-
 ### npm
 
-The package is unscoped (`trafio-sdk`), so no npm organization is needed. The release workflow uses npm **Trusted Publishing** (OIDC): GitHub Actions proves its identity to npm with a short-lived token, so no long-lived npm credential is stored in the repository.
-
-Requirements:
-
-- npm CLI 11.5.1+ on Node 22.14.0+, on a GitHub-hosted runner. `publish-npm.yml` runs Node 24, which satisfies both.
-- `permissions.id-token: write` in the workflow (already set) and `environment: release` on the publish job.
-- `repository.url` in `packages/js/package.json` must match `https://github.com/trafio-dev/trafio-sdk` exactly.
-
-#### First publish (token fallback)
-
-Trusted publishers can be configured only for a package that already exists on npm, so the first publish uses a token. Every later release uses OIDC.
-
-1. Sign in to the npm account that will own the package.
-2. Create a granular token with publish rights for `trafio-sdk` and **Bypass two-factor authentication** enabled. With 2FA on the account, a token without the bypass is rejected at publish time: `E403 ... Two-factor authentication or granular access token with bypass 2fa enabled is required to publish packages`.
-3. Add it to the GitHub repo as the `NPM_TOKEN` secret (**Settings → Secrets and variables → Actions**) and run the workflow. The workflow adds the token to `.npmrc` only when the secret is set; an absent secret leaves the job on OIDC.
-
-Alternatively, publish the first version locally with `npm login` and `npm publish` (see **Publish locally**).
-
-#### Configure trusted publishing
-
-1. Publish the package once (previous section) so it exists on npm.
-2. On npmjs.com open **trafio-sdk → Settings → Trusted Publisher**, choose **GitHub Actions**, and enter:
-   - Organization or user: `trafio`
-   - Repository: `trafio-sdk`
-   - Workflow filename: `publish-npm.yml` (filename only, case-sensitive)
-   - Environment: `release`
-3. Allow **npm publish**; only staged publishing is permitted by default, so a direct `npm publish` is rejected without this opt-in.
-4. Push a tag or run the workflow within two days. The first successful OIDC publish validates the configuration; an unused configuration expires after two days and must be deleted and recreated.
-5. Delete the `NPM_TOKEN` secret.
-
-The workflow publishes with `--provenance`, so npm links each release to the workflow run and commit. Provenance works for public repositories; for a private repo, npm drops the attestation.
+Configure npm trusted publishing for `trafio-sdk` with GitHub Actions, organization `trafio-dev`, repository `trafio-sdk`, workflow `publish-npm.yml` and environment `release`. Enable direct publishing for automatic releases. No npm token is required.
 
 ### pub.dev
 
@@ -70,7 +42,7 @@ One-time setup:
 1. Register `dev.trafio` in the [Central Portal](https://central.sonatype.com). Add the assigned TXT record at the apex of `trafio.dev` in Cloudflare, keeping other TXT records intact. Wait for DNS propagation and verify the namespace in the portal before pushing a release tag.
 2. Generate a **Portal User Token** (avatar → View User Tokens). This is the credential for uploads, not your login password.
 3. Create a PGP key pair, publish the public key to a keyserver (e.g. `keyserver.ubuntu.com`), and keep the ASCII-armored private key + passphrase.
-4. Add the GitHub repo secrets:
+4. Add the following secrets to the GitHub release environment.
    - `MAVEN_CENTRAL_USERNAME` / `MAVEN_CENTRAL_PASSWORD` — the Portal user token
    - `SIGNING_KEY` — ASCII-armored private key
    - `SIGNING_PASSWORD` — its passphrase
@@ -87,70 +59,17 @@ Nothing to upload: SPM distributes from the git tag. The `v*` workflow runs `swi
 
 ## Publish via GitHub Actions
 
-Push the tag:
+From a clean clone with the GitHub CLI authenticated, run the following after merging the version changes. Replace the example with a new version.
 
 ```bash
-git tag v0.2.1
-git push origin v0.2.1
+git fetch origin main
+git switch main
+git merge --ff-only origin/main
+tag=v0.2.2
+bash scripts/check-release.sh "$tag" && git tag "$tag" && git push origin "refs/tags/$tag"
 ```
 
-Or run a workflow manually from **Actions** (`workflow_dispatch`).
-
-## Publish locally
-
-### npm
-
-```bash
-cd packages/js
-pnpm install
-pnpm build
-pnpm test
-
-npm login       # once per machine
-npm publish     # prepublishOnly re-runs build + test
-```
-
-Verify: https://www.npmjs.com/package/trafio-sdk
-
-### pub.dev
-
-```bash
-cd packages/dart
-dart pub get
-
-dart analyze
-dart test
-
-dart pub publish --dry-run
-dart pub publish        # opens a Google OAuth flow the first time
-```
-
-### Kotlin
-
-```bash
-cd packages/kotlin
-./gradlew test
-
-export ORG_GRADLE_PROJECT_mavenCentralUsername=...   # Portal user token username
-export ORG_GRADLE_PROJECT_mavenCentralPassword=...   # Portal user token password
-export ORG_GRADLE_PROJECT_signingInMemoryKey="$(cat private-key.asc)"   # armored PGP key
-export ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=...   # key passphrase
-
-./gradlew publishAndReleaseToMavenCentral   # core, okhttp, and ktor
-# or ./gradlew publishToMavenCentral and release from the Portal UI
-```
-
-Verify: https://central.sonatype.com/artifact/dev.trafio/trafio-core
-
-### Swift
-
-The root `Package.swift` exists because SPM resolves a package by URL only when the manifest is at the repository root; it exposes the sources in `packages/swift/`. The nested `packages/swift/Package.swift` remains the source of truth for package-local development. Both manifests must stay in sync (platforms, products, resources).
-
-```bash
-swift test        # from the repo root
-git tag v0.2.1
-git push origin v0.2.1
-```
+The tag triggers the four workflows. If one fails, verify that its package was not already published, correct the cause and rerun only that failed job in Actions.
 
 ## Desktop guide manifest
 
@@ -176,7 +95,7 @@ The desktop app accepts a manifest whose `sdkVersion` is equal to or newer than 
 - [ ] `docs/desktop/guide.json` bumped to this release; `node scripts/validate-desktop-guide.mjs` passes
 - [ ] `main` CI run is green on the tag commit
 - [ ] `release` environment exists
-- [ ] npm trusted publisher configured for `trafio-sdk` (`trafio-dev/trafio-sdk`, `publish-npm.yml`, `release`); `NPM_TOKEN` exists only for the first publish
+- [ ] npm trusted publisher configured for `trafio-sdk` (`trafio-dev/trafio-sdk`, `publish-npm.yml`, `release`)
 - [ ] pub.dev automated publishing is configured
 - [ ] Tag pushed; all four workflows green
 - [ ] Consumer smoke test from each registry (npm, pub.dev, SPM, Gradle)

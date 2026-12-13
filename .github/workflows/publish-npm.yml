@@ -1,25 +1,27 @@
 name: Publish JS SDK
 
 on:
-  workflow_dispatch:
   push:
     tags:
-      - "npm-v*"
       - "v*"
 
-permissions:
-  contents: read
-  # Required for npm provenance attestations.
-  id-token: write
+permissions: {}
 
 jobs:
+  verify:
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/check-release.yml
   publish:
+    needs: verify
+    if: github.triggering_actor == github.actor && github.actor_id == vars.RELEASE_MAINTAINER_ID
+    permissions:
+      contents: read
+      # Required for npm provenance attestations.
+      id-token: write
     runs-on: ubuntu-latest
     environment: release
-    env:
-      # Optional. Trusted publishing needs no token; this is only used for
-      # the first publish of a package that does not exist on npm yet.
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -34,13 +36,6 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
-
-      # Trusted publishing authenticates through OIDC. The token is only for
-      # the first publish, before the package exists on npm; remove the
-      # NPM_TOKEN secret once the trusted publisher is validated.
-      - name: Authenticate with NPM_TOKEN
-        if: env.NPM_TOKEN != ''
-        run: echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> "$HOME/.npmrc"
 
       - name: Build, test, and publish to npm
         working-directory: packages/js

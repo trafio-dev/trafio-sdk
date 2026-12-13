@@ -1,0 +1,25 @@
+name: Verify release
+on: workflow_call
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify tag creator and retry initiator
+        env:
+          MAINTAINER: ${{ vars.RELEASE_MAINTAINER_ID }}
+        run: |
+          test "$GITHUB_EVENT_NAME" = push
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_ACTOR_ID" = "${MAINTAINER:?Missing release maintainer ID}"
+          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_ACTOR"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify versions, ancestry and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check-release.sh "$GITHUB_REF_NAME"

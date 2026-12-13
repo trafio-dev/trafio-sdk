@@ -1,16 +1,23 @@
 name: Release Swift SDK
 
 on:
-  workflow_dispatch:
   push:
     tags:
       - "v*"
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
+  verify:
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/check-release.yml
   release:
+    needs: verify
+    if: github.triggering_actor == github.actor && github.actor_id == vars.RELEASE_MAINTAINER_ID
+    permissions:
+      contents: write
     runs-on: macos-latest
     environment: release
     steps:
