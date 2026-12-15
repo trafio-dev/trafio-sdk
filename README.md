@@ -4,13 +4,7 @@
 
 The SDK works with the **Trafio app** to capture your app's HTTP traffic in debug builds, on Android (Kotlin), iOS (Swift), Flutter (Dart), and the web (JavaScript). Every request and response appears in the Trafio app's Traffic view, where you can inspect, mock, rewrite, and debug them.
 
-```mermaid
-flowchart LR
-  app[Your app] <--> sdk[Trafio SDK]
-  sdk <-->|local| gateway[Trafio app]
-  gateway <-->|HTTPS| api[Real API]
-  app <-->|disabled or unreachable| api
-```
+![Your app exchanges traffic with the Trafio SDK, which connects locally to the Trafio app. Trafio connects to the real API over HTTPS. If Trafio is disabled or unreachable, your app connects directly to the API.](docs/images/traffic-flow.svg)
 
 You do not need to install a certificate, configure a proxy, or add a pinning exception. The SDK rewrites the request URL before the HTTP client opens a connection, so the intercepted request goes to the loopback gateway over plain HTTP and the Trafio app makes the upstream HTTPS request.
 
@@ -26,7 +20,7 @@ The SDK supports OkHttp (including Retrofit) and Ktor. The artifact you add depe
 
 ```kotlin
 // app/build.gradle.kts
-implementation("dev.trafio:trafio-okhttp:0.2.0")
+implementation("dev.trafio:trafio-okhttp:0.2.1")
 ```
 
 ```kotlin
@@ -38,7 +32,7 @@ val client = TrafioOkHttp.install(existingClient, enabled = BuildConfig.DEBUG)
 
 ```kotlin
 // app/build.gradle.kts
-implementation("dev.trafio:trafio-ktor:0.2.0")
+implementation("dev.trafio:trafio-ktor:0.2.1")
 ```
 
 ```kotlin
@@ -58,7 +52,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 ```swift
 // Package.swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", branch: "main"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.1"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),

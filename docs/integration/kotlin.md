@@ -14,10 +14,10 @@ Add the adapter for the client your app uses:
 // app/build.gradle.kts
 
 // OkHttp / Retrofit
-implementation("dev.trafio:trafio-okhttp:0.2.0")
+implementation("dev.trafio:trafio-okhttp:0.2.1")
 
 // Ktor
-implementation("dev.trafio:trafio-ktor:0.2.0")
+implementation("dev.trafio:trafio-ktor:0.2.1")
 ```
 
 Use `implementation`, not `debugImplementation`. The install call below lives in shared code, and a debug-only configuration leaves the adapter off the release compile classpath, so the release build fails with `Unresolved reference: TrafioOkHttp`. The adapter is inert unless `enabled` is true, and the flag you pass is what keeps release a pass-through.
