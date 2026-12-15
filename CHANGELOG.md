@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+
+- Update the installation examples and desktop integration guide together with package versions.
+- Show how requests reach the API or bypass the Trafio app in the new traffic diagram.
+- No SDK API or runtime changes.
+
 ## 0.2.1
 
 - Use the v0.2.1 tag for Swift Package Manager. The SDK APIs are unchanged.

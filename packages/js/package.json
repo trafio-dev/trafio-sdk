@@ -1,6 +1,6 @@
 {
   "name": "trafio-sdk",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Debug-only HTTP interceptor that routes traffic through the Trafio app (:6625)",
   "type": "module",
   "main": "./dist/index.js",

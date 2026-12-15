@@ -12,7 +12,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.1"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.2"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),

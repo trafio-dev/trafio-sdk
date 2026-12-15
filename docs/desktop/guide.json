@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sdkVersion": "0.2.1",
+  "sdkVersion": "0.2.2",
   "platforms": {
     "kotlin": {
       "guideUrl": "https://github.com/trafio-dev/trafio-sdk/blob/main/docs/integration/kotlin.md",
@@ -8,7 +8,7 @@
         "okhttp": {
           "dependency": {
             "language": "kotlin",
-            "code": "implementation(\"dev.trafio:trafio-okhttp:0.2.1\")"
+            "code": "implementation(\"dev.trafio:trafio-okhttp:0.2.2\")"
           },
           "install": {
             "language": "kotlin",
@@ -18,7 +18,7 @@
         "ktor": {
           "dependency": {
             "language": "kotlin",
-            "code": "implementation(\"dev.trafio:trafio-ktor:0.2.1\")"
+            "code": "implementation(\"dev.trafio:trafio-ktor:0.2.2\")"
           },
           "install": {
             "language": "kotlin",
@@ -36,7 +36,7 @@
         "default": {
           "dependency": {
             "language": "swift",
-            "code": "dependencies: [\n  .package(url: \"https://github.com/trafio-dev/trafio-sdk.git\", from: \"0.2.1\"),\n],\ntargets: [\n  .target(name: \"MyApp\", dependencies: [.product(name: \"Trafio\", package: \"trafio-sdk\")]),\n]"
+            "code": "dependencies: [\n  .package(url: \"https://github.com/trafio-dev/trafio-sdk.git\", from: \"0.2.2\"),\n],\ntargets: [\n  .target(name: \"MyApp\", dependencies: [.product(name: \"Trafio\", package: \"trafio-sdk\")]),\n]"
           },
           "install": {
             "language": "swift",

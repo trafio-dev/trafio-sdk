@@ -9,7 +9,7 @@ import PackageDescription
 // package-local development (`cd packages/swift && swift test`).
 //
 // Consumers:
-//   .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.1")
+//   .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.2")
 let package = Package(
     name: "Trafio",
     platforms: [.macOS(.v13), .iOS(.v15)],

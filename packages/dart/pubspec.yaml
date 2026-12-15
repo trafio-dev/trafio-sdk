@@ -1,6 +1,6 @@
 name: trafio
 description: Debug-only HTTP interceptor that routes traffic through the Trafio app (:6625).
-version: 0.2.1
+version: 0.2.2
 homepage: https://github.com/trafio-dev/trafio-sdk
 repository: https://github.com/trafio-dev/trafio-sdk
 issue_tracker: https://github.com/trafio-dev/trafio-sdk/issues
