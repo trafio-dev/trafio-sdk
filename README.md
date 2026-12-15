@@ -20,7 +20,7 @@ The SDK supports OkHttp (including Retrofit) and Ktor. The artifact you add depe
 
 ```kotlin
 // app/build.gradle.kts
-implementation("dev.trafio:trafio-okhttp:0.2.1")
+implementation("dev.trafio:trafio-okhttp:0.2.2")
 ```
 
 ```kotlin
@@ -32,7 +32,7 @@ val client = TrafioOkHttp.install(existingClient, enabled = BuildConfig.DEBUG)
 
 ```kotlin
 // app/build.gradle.kts
-implementation("dev.trafio:trafio-ktor:0.2.1")
+implementation("dev.trafio:trafio-ktor:0.2.2")
 ```
 
 ```kotlin
@@ -52,7 +52,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 ```swift
 // Package.swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.1"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.2"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),

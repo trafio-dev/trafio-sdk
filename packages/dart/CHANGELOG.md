@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+- Align the Dart package version with the other Trafio SDKs. The Dart API and runtime are unchanged.
+
 ## 0.2.1
 
 - Refresh package documentation. The Dart API is unchanged.

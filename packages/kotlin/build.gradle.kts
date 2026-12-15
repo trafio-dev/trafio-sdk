@@ -10,7 +10,7 @@ plugins {
 allprojects {
     // Verify control of trafio.dev via DNS in the Sonatype Central Portal.
     group = "dev.trafio"
-    version = "0.2.1"
+    version = "0.2.2"
 
     repositories {
         mavenCentral()
