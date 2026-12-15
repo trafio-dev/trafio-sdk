@@ -2,13 +2,9 @@
 
 The Trafio SDK attaches to the HTTP client your app already uses. It does not replace the client or change your data layer. It rewrites each absolute `http(s)` URL to a gateway URL, and the Trafio app decides what happens to the request.
 
-```mermaid
-flowchart LR
-  app[Your app] <--> sdk[Trafio SDK]
-  sdk <-->|local| gateway[Trafio app]
-  gateway <-->|HTTPS| api[Real API or mock]
-  app <-->|disabled or unreachable| api
-```
+![Your app exchanges traffic with the Trafio SDK, which connects locally to the Trafio app. Trafio connects to the real API over HTTPS. If Trafio is disabled or unreachable, your app connects directly to the API.](images/traffic-flow.svg)
+
+The diagram shows a request forwarded to the real API. When a mock matches, the Trafio app can return a response directly.
 
 If the Trafio app is not reachable, the request goes to its original URL (fail-open), so the app still works when the Trafio app is not running.
 

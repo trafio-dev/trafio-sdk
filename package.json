@@ -7,6 +7,8 @@
     "node": ">=18"
   },
   "scripts": {
+    "sdk:version": "node scripts/sdk-version.mjs",
+    "sdk:version:check": "node scripts/sdk-version.mjs --check",
     "test": "pnpm --filter trafio-sdk test",
     "build": "pnpm --filter trafio-sdk build",
     "generate:samples": "node scripts/generate-demo-scenarios.mjs",

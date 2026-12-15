@@ -21,7 +21,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 ```swift
 // Package.swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", branch: "main"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.1"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),
