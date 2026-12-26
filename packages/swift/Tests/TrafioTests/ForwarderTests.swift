@@ -190,6 +190,34 @@ import XCTest
             )
         }
 
+        func testSameSessionCapturesAgainAfterDirectFallback() async throws {
+            actor RecoveringProbe: GatewayProbe {
+                var reachable = false
+                func isReachable() async -> Bool {
+                    defer { reachable = true }
+                    return reachable
+                }
+            }
+            let origin = try TestHTTPServer { _, fd in
+                TestHTTPServer.respond(fd, status: "200 OK", body: "direct")
+            }
+            defer { origin.stop() }
+            let gateway = try TestHTTPServer { _, fd in
+                TestHTTPServer.respond(fd, status: "200 OK", body: "captured")
+            }
+            defer { gateway.stop() }
+            let session = Trafio.makeSession(
+                config: TrafioConfig(port: Int(gateway.port), enabled: true),
+                configuration: .ephemeral, probe: RecoveringProbe()
+            )
+            defer { session.invalidateAndCancel() }
+            let url = URL(string: "http://127.0.0.1:\(origin.port)/test")!
+            for expected in ["direct", "captured"] {
+                let (body, _) = try await session.data(from: url)
+                XCTAssertEqual(String(decoding: body, as: UTF8.self), expected)
+            }
+        }
+
         func testStreamsChunksBeforeCompletion() async throws {
             let gate = DispatchSemaphore(value: 0)
             let server = try TestHTTPServer { request, fd in

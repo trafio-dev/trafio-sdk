@@ -158,24 +158,52 @@ final class FacadeAndMaskingTests: XCTestCase {
         XCTAssertEqual(Masking.maskJSONString("not json"), "not json")
     }
 
-    func testFailOpenUsesOriginalWhenUnreachable() async throws {
-        let session = Trafio.makeSession(
-            config: TrafioConfig(failOpen: true, enabled: true),
-            configuration: .ephemeral,
-            probe: NeverReachableProbe()
-        )
-
-        // Local URL that fails connection quickly — proves protocol ran without rewriting
-        // to gateway (unreachable probe + fail-open keeps original host).
-        var request = URLRequest(url: URL(string: "http://127.0.0.1:1/")!)
-        request.timeoutInterval = 0.3
-
-        do {
-            _ = try await session.data(for: request)
-        } catch {
-            // Expected: connection refused to :1
+    func testOfflineRoutingUsesOriginalSessionOnlyWhenFailOpen() async throws {
+        for open in [false, true] {
+            let config = URLSessionConfiguration.ephemeral
+            config.protocolClasses = [AppProtocol.self]
+            let session = Trafio.makeSession(
+                config: TrafioConfig(failOpen: open, enabled: true),
+                configuration: config, probe: NeverReachableProbe()
+            )
+            defer { session.invalidateAndCancel() }
+            var request = URLRequest(url: URL(string: "https://127.0.0.1:1/test")!)
+            request.httpMethod = "POST"
+            request.httpBody = Data("original".utf8)
+            request.timeoutInterval = 2
+            do {
+                let (data, _) = try await session.data(for: request)
+                XCTAssertTrue(open)
+                XCTAssertEqual(String(decoding: data, as: UTF8.self), "POST /test")
+            } catch {
+                XCTAssertFalse(open, "Original session did not handle fallback: \(error)")
+                XCTAssertEqual((error as? URLError)?.code, .cannotConnectToHost)
+            }
         }
-        XCTAssertNotNil(Trafio.runtimeOrNil)
+    }
+
+    func testDeclinedFallbackRedirectCompletesWithoutContactingOrigin() async throws {
+        final class RejectRedirects: NSObject, URLSessionTaskDelegate {
+            func urlSession(
+                _ session: URLSession, task: URLSessionTask,
+                willPerformHTTPRedirection response: HTTPURLResponse,
+                newRequest request: URLRequest,
+                completionHandler: @escaping (URLRequest?) -> Void
+            ) {
+                completionHandler(nil)
+            }
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForResource = 3
+        let session = Trafio.makeSession(
+            config: TrafioConfig(enabled: true), configuration: config,
+            probe: NeverReachableProbe(), delegate: RejectRedirects()
+        )
+        defer { session.invalidateAndCancel() }
+        let url = URL(string: "https://127.0.0.1:1/test")!
+        let (_, response) = try await session.data(from: url)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 307)
+        XCTAssertEqual(response.url, url)
     }
 
     func testRewriteHelper() {
@@ -191,5 +219,19 @@ private final class ExistingURLProtocol: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { false }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {}
+    override func stopLoading() {}
+}
+
+/// Only the app session has this protocol. The forwarding session strips it.
+private final class AppProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url, let client else { return }
+        let response = URLResponse(url: url, mimeType: nil, expectedContentLength: -1, textEncodingName: nil)
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client.urlProtocol(self, didLoad: Data("\(request.httpMethod ?? "") \(url.path)".utf8))
+        client.urlProtocolDidFinishLoading(self)
+    }
     override func stopLoading() {}
 }

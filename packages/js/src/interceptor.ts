@@ -54,6 +54,12 @@ export function installFetchInterceptor(deps: FetchInterceptorDeps): () => void 
     });
 
     if (input instanceof Request) {
+      if (typeof self !== 'undefined' && (input.body || init?.body != null)) {
+        const request = new Request(input, init);
+        applyDeviceHeaders(request.headers, config.device);
+        return original(gatewayUrl, await browserUpload(request));
+      }
+
       // `fetch(url, init)` would drop the Request's method, body and headers.
       // Copy it onto the gateway URL instead, then let a caller-supplied
       // `init` keep its documented override semantics.
@@ -73,6 +79,19 @@ export function installFetchInterceptor(deps: FetchInterceptorDeps): () => void 
   return () => {
     globalThis.fetch = original;
   };
+}
+
+// Passing a Request as RequestInit exposes its body as a ReadableStream.
+// Chromium refuses streaming uploads to the gateway over HTTP/1.1. Buffer
+// the effective browser body, including binary data and multipart boundaries.
+async function browserUpload(request: Request): Promise<RequestInit> {
+  const { method, headers, credentials, cache, mode, redirect, referrer,
+    referrerPolicy, integrity, keepalive, signal } = request;
+  signal.throwIfAborted();
+  const stream = request.body?.pipeThrough(new TransformStream(), { signal });
+  const body = stream ? await new Response(stream).arrayBuffer() : null;
+  return { method, headers, credentials, cache, mode, redirect, referrer,
+    referrerPolicy, integrity, keepalive, signal, body };
 }
 
 function requestUrl(input: RequestInfo | URL): string {

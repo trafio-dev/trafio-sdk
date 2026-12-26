@@ -31,10 +31,10 @@ Adapters rewrite the URL and add device headers only. Request and response bodie
 
 ```kotlin
 // app/build.gradle.kts — OkHttp / Retrofit apps
-implementation("dev.trafio:trafio-okhttp:0.2.2")
+implementation("dev.trafio:trafio-okhttp:0.2.3")
 
 // Ktor apps
-implementation("dev.trafio:trafio-ktor:0.2.2")
+implementation("dev.trafio:trafio-ktor:0.2.3")
 ```
 
 One adapter line is enough. The artifacts are published on Maven Central, so you need no extra repository or authentication.

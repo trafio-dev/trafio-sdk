@@ -2,7 +2,7 @@
 
 Package: [`Trafio`](../../packages/swift/README.md) · Overview: [`INTEGRATION.md`](../INTEGRATION.md)
 
-The SDK installs a `URLProtocol` into a `URLSession` configuration. While interception is enabled, the session sends every absolute `http(s)` request to `http://127.0.0.1:6625/<original-url>` instead of its original URL.
+The SDK installs a `URLProtocol` into a `URLSession` configuration. When the gateway is reachable, the SDK routes supported absolute `http(s)` requests to `http://127.0.0.1:6625/<original-url>` for capture.
 
 Requirements: iOS 15 or later, macOS 13 or later, Swift 5.9.
 
@@ -12,7 +12,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.2"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.3"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),
@@ -39,7 +39,13 @@ let (data, response) = try await session.data(
 )
 ```
 
-`install` returns a copy of the configuration with `TrafioURLProtocol` inserted first, so the caller's object is unchanged and existing `protocolClasses` and delegates keep working. `enabled = false` returns the configuration unchanged, which is why the call is safe inside `#if DEBUG`.
+`install` returns a copy of the configuration with `TrafioURLProtocol` inserted first. With `enabled = false`, it returns the configuration unchanged.
+
+### Certificate pinning and fallback
+
+Desktop opens the upstream HTTPS connection without applying your app’s pins. If the gateway check fails and `failOpen` is enabled, the SDK returns the request to the app’s session for its own server trust checks. Disable the SDK to test pinning consistently.
+
+The handoff uses an internal HTTP 307 redirect to the same URL before sending anything upstream. If your session implements a redirect policy, it can see this redirect. Declining it returns the 307 response without contacting the API. With `failOpen: false`, a failed probe ends the request. The SDK does not retry a request directly after forwarding it to Desktop.
 
 ## Verify
 

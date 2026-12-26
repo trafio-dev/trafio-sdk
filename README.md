@@ -2,13 +2,19 @@
 
 <img src="samples/web/public/trafio.png" alt="" width="72" height="72" />
 
-The SDK works with the **Trafio app** to capture your app's HTTP traffic in debug builds, on Android (Kotlin), iOS (Swift), Flutter (Dart), and the web (JavaScript). Every request and response appears in the Trafio app's Traffic view, where you can inspect, mock, rewrite, and debug them.
+The SDK works with the **Trafio app** to capture your app's HTTP traffic in debug builds, on Android (Kotlin), iOS (Swift), Flutter (Dart), and the web (JavaScript). Captured traffic appears in the Trafio app's Traffic view, where you can inspect, mock, rewrite, and debug them.
 
-![Your app exchanges traffic with the Trafio SDK, which connects locally to the Trafio app. Trafio connects to the real API over HTTPS. If Trafio is disabled or unreachable, your app connects directly to the API.](docs/images/traffic-flow.svg)
+![Your app exchanges traffic with the Trafio SDK, which connects locally to the Trafio app. Trafio connects to the real API over HTTPS. If Trafio is disabled or unreachable, your app connects directly to the API by default.](docs/images/traffic-flow.svg)
 
-You do not need to install a certificate, configure a proxy, or add a pinning exception. The SDK rewrites the request URL before the HTTP client opens a connection, so the intercepted request goes to the loopback gateway over plain HTTP and the Trafio app makes the upstream HTTPS request.
+You can capture requests without installing a proxy certificate or changing system proxy settings. The SDK rewrites the request URL and sends the request to the Trafio gateway over plain HTTP.
 
-The SDK does not intercept traffic unless `enabled` is `true`. Every integration passes a debug-only build flag explicitly, so release builds cannot capture by accident.
+> **Certificate pinning (SSL pinning)**
+>
+> When Trafio forwards an HTTPS request, Trafio Desktop opens the connection to the API. Your app’s pins do not apply to that connection. A request can succeed through Trafio even if your app would reject the server certificate. To test pinning, disable the SDK, restart your app and connect directly to the API.
+>
+> On Swift, [direct fallback](docs/integration/swift.md#certificate-pinning-and-fallback) returns the request to your app’s session when the gateway check fails. Disable the SDK for pinning tests so a reconnect cannot switch capture back on.
+
+The SDK does not intercept traffic unless `enabled` is `true`. Set `enabled` from a debug-only build flag and verify that it is false in release builds.
 
 ## Quick start
 
@@ -20,7 +26,7 @@ The SDK supports OkHttp (including Retrofit) and Ktor. The artifact you add depe
 
 ```kotlin
 // app/build.gradle.kts
-implementation("dev.trafio:trafio-okhttp:0.2.2")
+implementation("dev.trafio:trafio-okhttp:0.2.3")
 ```
 
 ```kotlin
@@ -32,7 +38,7 @@ val client = TrafioOkHttp.install(existingClient, enabled = BuildConfig.DEBUG)
 
 ```kotlin
 // app/build.gradle.kts
-implementation("dev.trafio:trafio-ktor:0.2.2")
+implementation("dev.trafio:trafio-ktor:0.2.3")
 ```
 
 ```kotlin
@@ -52,7 +58,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 ```swift
 // Package.swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.2"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.3"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),
@@ -142,7 +148,7 @@ While interception is enabled, the SDK rewrites absolute `http(s)` URLs to `http
 https://api.example.com/v1/x  →  http://127.0.0.1:6625/https://api.example.com/v1/x
 ```
 
-Relative URLs such as `/v1/me` have no origin to embed and pass through unchanged. The rewrite happens before the HTTP client opens a connection, so the Trafio app makes the upstream request. If the SDK cannot reach the gateway, the request goes to its original URL instead (fail-open).
+Relative URLs such as `/v1/me` have no origin to embed and pass through unchanged. The rewrite happens before the HTTP client opens a connection, so the Trafio app makes the upstream request. By default, a failed gateway check sends the request to its original URL (fail-open).
 
 ### Reserved endpoints
 

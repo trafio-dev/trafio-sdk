@@ -20,20 +20,15 @@ final class Forwarder: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         /// names the origin. Re-attach it on same-origin hops, and forget it
         /// after a real cross-origin hop.
         var authorization: String?
-        /// `false` on the fail-open path: the request goes straight to the
-        /// origin, so redirect targets must not be rewritten to the gateway.
-        let proxied: Bool
 
         init(
             owner: TrafioURLProtocol,
             originalURL: URL,
-            authorization: String?,
-            proxied: Bool
+            authorization: String?
         ) {
             self.owner = owner
             self.originalURL = originalURL
             self.authorization = authorization
-            self.proxied = proxied
         }
     }
 
@@ -68,16 +63,14 @@ final class Forwarder: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     func start(
         _ request: URLRequest,
         owner: TrafioURLProtocol,
-        originalURL: URL,
-        proxied: Bool
+        originalURL: URL
     ) -> URLSessionDataTask {
         let task = session.dataTask(with: request)
         lock.lock()
         entries[task.taskIdentifier] = Entry(
             owner: owner,
             originalURL: originalURL,
-            authorization: request.value(forHTTPHeaderField: "Authorization"),
-            proxied: proxied
+            authorization: request.value(forHTTPHeaderField: "Authorization")
         )
         lock.unlock()
         task.resume()
@@ -192,14 +185,12 @@ final class Forwarder: NSObject, URLSessionDataDelegate, @unchecked Sendable {
                let cookie = cookieHeader(for: url) {
                 next.setValue(cookie, forHTTPHeaderField: "Cookie")
             }
-            if entry.proxied {
-                next.url = TrafioRewrite.rewriteToGateway(
-                    url,
-                    host: config.host,
-                    port: config.port
-                )
-                DeviceHeaders.apply(config.device, to: &next)
-            }
+            next.url = TrafioRewrite.rewriteToGateway(
+                url,
+                host: config.host,
+                port: config.port
+            )
+            DeviceHeaders.apply(config.device, to: &next)
             lock.lock()
             entry.originalURL = url
             lock.unlock()
