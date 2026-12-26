@@ -1,6 +1,6 @@
 # trafio (Swift)
 
-The Swift SDK works with the Trafio app to capture your app's HTTP traffic in debug builds. It installs a `URLProtocol` into a `URLSession` configuration and sends absolute `http(s)` requests through the Trafio app. Every request and response appears in its Traffic view, where you can inspect, mock, rewrite, and debug them.
+The Swift SDK works with the Trafio app to capture your app's HTTP traffic in debug builds. It installs a `URLProtocol` into a `URLSession` configuration and sends absolute `http(s)` requests through the Trafio app. Captured traffic appears in its Traffic view, where you can inspect, mock, rewrite, and debug them.
 
 ```mermaid
 flowchart LR
@@ -10,7 +10,7 @@ flowchart LR
   app <-->|disabled or unreachable| api
 ```
 
-If the Trafio app is not reachable, requests fail open to their original URL. The host app gates interception with `#if DEBUG`.
+**Certificate pinning.** Desktop opens the upstream HTTPS connection without applying your app’s pins. If the gateway check fails and `failOpen` is enabled, the SDK returns the request to the app’s session for its own server trust checks. Disable the SDK to test pinning consistently.
 
 Requirements: iOS 15 or later, macOS 13 or later, Swift 5.9.
 
@@ -21,7 +21,7 @@ Add the package in Xcode (**File → Add Package Dependencies…**) or in `Packa
 ```swift
 // Package.swift
 dependencies: [
-  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.2"),
+  .package(url: "https://github.com/trafio-dev/trafio-sdk.git", from: "0.2.3"),
 ],
 targets: [
   .target(name: "MyApp", dependencies: [.product(name: "Trafio", package: "trafio-sdk")]),
@@ -44,7 +44,7 @@ let session = URLSession(
 )
 ```
 
-`install` copies the configuration and inserts `TrafioURLProtocol` first, so the caller's object is unchanged and existing `protocolClasses`, delegates, cookies, and cache keep working. A disabled config is returned unchanged.
+`install` copies the configuration and inserts `TrafioURLProtocol` first. Trafio uses a separate session for gateway traffic. A disabled config is returned unchanged.
 
 If the app does not own its session factory, `urlSession` creates one:
 
@@ -56,7 +56,7 @@ let session = URLSession(configuration: .default)
 #endif
 ```
 
-Both `urlSession` overloads also accept a `URLSessionDelegate` and delegate queue, like the `URLSession` initializer. The SDK never sees the delegate's callbacks.
+Both `urlSession` overloads also accept a `URLSessionDelegate` and delegate queue, like the `URLSession` initializer. The delegate belongs to the outer session only.
 
 Full setup — App Transport Security, physical devices, and per-client configuration: [`docs/integration/swift.md`](../../docs/integration/swift.md).
 

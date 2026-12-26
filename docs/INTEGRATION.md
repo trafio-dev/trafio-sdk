@@ -6,7 +6,9 @@ The Trafio SDK attaches to the HTTP client your app already uses. It does not re
 
 The diagram shows a request forwarded to the real API. When a mock matches, the Trafio app can return a response directly.
 
-If the Trafio app is not reachable, the request goes to its original URL (fail-open), so the app still works when the Trafio app is not running.
+By default, a failed gateway check sends the request to its original URL (fail-open). With `failOpen` disabled, the request fails instead.
+
+On Swift, [direct fallback](integration/swift.md#certificate-pinning-and-fallback) returns the request to your app’s session when the gateway check fails. Disable the SDK for pinning tests so a reconnect cannot switch capture back on.
 
 ## Before you start
 

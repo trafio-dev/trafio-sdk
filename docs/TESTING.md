@@ -25,6 +25,8 @@ cd packages/kotlin
 swift test        # from the repo root, using the root SPM manifest
 ```
 
+For the JavaScript browser upload regression, run `pnpm --filter trafio-sdk build` and then `node scripts/tests/browser-request.mjs` from the repository root. This uses Playwright Chromium and a temporary HTTP/1.1 server on loopback. Set `CHROME_CHANNEL=chrome` to use installed Chrome.
+
 The rewrite tests in JS, Dart, and Kotlin run the shared cases in [`fixtures/url-rewrite.json`](../fixtures/url-rewrite.json). Swift uses an identical copy under `packages/swift/Tests/TrafioTests/Resources/` because SPM cannot reference files outside the package.
 
 ## CI

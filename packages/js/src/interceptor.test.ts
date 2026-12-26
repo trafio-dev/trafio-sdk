@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveConfig, type TrafioInstallOptions } from './config.js';
 import { installFetchInterceptor } from './interceptor.js';
 import { AlwaysReachableProbe, NeverReachableProbe } from './transport.js';
@@ -10,6 +10,7 @@ describe('installFetchInterceptor', () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     globalThis.fetch = originalFetch;
   });
 
@@ -163,6 +164,55 @@ describe('installFetchInterceptor', () => {
     expect(rewritten.headers.get('X-Trafio-Device-Name')).toBe('js-test');
     expect(captured?.init).toBeUndefined();
     uninstall();
+  });
+
+  it('sends browser Request overrides as bytes over HTTP/1.1', async () => {
+    vi.stubGlobal('self', globalThis);
+    const stub = vi.fn<typeof fetch>(async () => new Response('ok'));
+    installFetchInterceptor({
+      config: enabled({ device: { deviceName: 'js-test' } }),
+      probe: new AlwaysReachableProbe(),
+      fetchImpl: stub,
+    });
+    const request = new Request('https://example.test/items', {
+      method: 'POST',
+      body: 'original',
+      credentials: 'include',
+    });
+    await fetch(request, {
+      method: 'PUT',
+      headers: { 'X-Test': 'override' },
+      body: new Uint8Array([0, 255]),
+    });
+
+    const [url, init] = stub.mock.calls[0];
+    expect(url).toBe('http://127.0.0.1:6625/https://example.test/items');
+    expect(init?.method).toBe('PUT');
+    expect(init?.credentials).toBe('include');
+    expect(init?.body).toEqual(new Uint8Array([0, 255]).buffer);
+    const headers = new Headers(init?.headers);
+    expect(headers.get('X-Test')).toBe('override');
+    expect(headers.get('X-Trafio-Device-Name')).toBe('js-test');
+    expect(request.bodyUsed).toBe(false);
+  });
+
+  it('cancels a pending browser upload before forwarding', async () => {
+    vi.stubGlobal('self', globalThis);
+    const stub = vi.fn<typeof fetch>();
+    installFetchInterceptor({
+      config: enabled(),
+      probe: new AlwaysReachableProbe(),
+      fetchImpl: stub,
+    });
+    const controller = new AbortController();
+    const request = new Request('https://example.test/items', {
+      method: 'POST',
+      body: new ReadableStream({ pull() { controller.abort(); } }),
+      signal: controller.signal,
+      duplex: 'half',
+    } as RequestInit);
+    await expect(fetch(request)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(stub).not.toHaveBeenCalled();
   });
 
   it('merges device headers into caller-supplied init headers', async () => {

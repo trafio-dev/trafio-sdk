@@ -14,7 +14,10 @@ final class TrafioURLProtocol: URLProtocol, @unchecked Sendable {
     /// unfollowed ones (no `Location`, redirects disabled) are delivered as-is.
     private var pendingRedirect: HTTPURLResponse?
 
+    private static let bypassKey = "dev.trafio.directFallback"
+
     override class func canInit(with request: URLRequest) -> Bool {
+        guard URLProtocol.property(forKey: bypassKey, in: request) == nil else { return false }
         guard let runtime = Trafio.runtimeOrNil else { return false }
         guard !UnsupportedProtocols.shouldSkip(request) else { return false }
         guard let url = request.url,
@@ -148,20 +151,9 @@ final class TrafioURLProtocol: URLProtocol, @unchecked Sendable {
         let reachable = await runtime.probe.isReachable()
         if Task.isCancelled || isStopped { return }
 
-        var prepared = original
-        if prepared.value(forHTTPHeaderField: "Cookie") == nil,
-           let cookie = runtime.forwarder.cookieHeader(for: originalURL) {
-            prepared.setValue(cookie, forHTTPHeaderField: "Cookie")
-        }
-
         if !reachable {
             if runtime.config.failOpen {
-                forward(
-                    prepared,
-                    originalURL: originalURL,
-                    runtime: runtime,
-                    proxied: false
-                )
+                returnToSession(original, url: originalURL)
             } else {
                 finish(
                     error: URLError(
@@ -176,7 +168,11 @@ final class TrafioURLProtocol: URLProtocol, @unchecked Sendable {
             return
         }
 
-        var proxiedRequest = prepared
+        var proxiedRequest = original
+        if proxiedRequest.value(forHTTPHeaderField: "Cookie") == nil,
+           let cookie = runtime.forwarder.cookieHeader(for: originalURL) {
+            proxiedRequest.setValue(cookie, forHTTPHeaderField: "Cookie")
+        }
         proxiedRequest.url = TrafioRewrite.rewriteToGateway(
             originalURL,
             host: runtime.config.host,
@@ -186,16 +182,36 @@ final class TrafioURLProtocol: URLProtocol, @unchecked Sendable {
         forward(
             proxiedRequest,
             originalURL: originalURL,
-            runtime: runtime,
-            proxied: true
+            runtime: runtime
         )
+    }
+
+    /// Ask Foundation to reselect a protocol on the original task. A 307
+    /// preserves the method and body. The private marker stays off the wire
+    /// and prevents this protocol from handling the handoff again.
+    private func returnToSession(_ original: URLRequest, url: URL) {
+        guard let direct = (original as NSURLRequest).mutableCopy() as? NSMutableURLRequest,
+              let redirect = HTTPURLResponse(
+                  url: url, statusCode: 307, httpVersion: nil,
+                  headerFields: ["Location": url.absoluteString]
+              )
+        else {
+            finish(error: URLError(.badURL))
+            return
+        }
+        URLProtocol.setProperty(true, forKey: Self.bypassKey, in: direct)
+        guard !isStopped else { return }
+        client?.urlProtocol(self, wasRedirectedTo: direct as URLRequest, redirectResponse: redirect)
+        // Complete the original load if the app declines the redirect.
+        // Foundation discards this response when it follows the redirect.
+        receive(response: redirect)
+        finish(error: nil)
     }
 
     private func forward(
         _ request: URLRequest,
         originalURL: URL,
-        runtime: Trafio.Runtime,
-        proxied: Bool
+        runtime: Trafio.Runtime
     ) {
         lock.lock()
         if stopped {
@@ -207,8 +223,7 @@ final class TrafioURLProtocol: URLProtocol, @unchecked Sendable {
         let task = runtime.forwarder.start(
             request,
             owner: self,
-            originalURL: originalURL,
-            proxied: proxied
+            originalURL: originalURL
         )
 
         // `stopLoading` may have run while the task was being created.

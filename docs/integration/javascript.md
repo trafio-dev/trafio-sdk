@@ -44,6 +44,8 @@ await fetch(
 );
 ```
 
+In browsers, Trafio buffers a `Request` body before forwarding it to the HTTP/1.1 gateway. Large uploads use extra memory and must finish buffering before transmission. Use a finite body for this form of interception. Node.js retains its streaming behavior.
+
 `install()` is idempotent: calling it again replaces the previous installation. `enabled` is required and has no default: pass your build flag, and `false` makes `install()` a no-op.
 
 ## Verify

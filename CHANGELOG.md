@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+- Return Swift fail-open requests to the original session for app-specific trust checks. A redirect delegate that declines the same-URL redirect receives HTTP 307.
+
+- Fix browser uploads sent with `fetch(new Request(...))` failing before reaching the HTTP/1.1 gateway.
+
 ## 0.2.2
 
 - Update the installation examples and desktop integration guide together with package versions.
